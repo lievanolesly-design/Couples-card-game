@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Command & Control: Vibe Edition</title>
+    <style>
+        :root {
+            --gold: #d4af37;
+            --deep-red: #800020;
+            --dark-bg: #0f0f0f;
+            --text: #e0e0e0;
+        }
+
+        body {
+            background-color: var(--dark-bg);
+            color: var(--text);
+            font-family: 'Playfair Display', serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            overflow: hidden;
+        }
+
+        .container {
+            border: 1px solid var(--gold);
+            padding: 2rem 1rem;
+            border-radius: 20px;
+            background: radial-gradient(circle, #1a1a1a 0%, #050505 100%);
+            box-shadow: 0 15px 50px rgba(0,0,0,0.9);
+            width: 90%;
+            max-width: 380px;
+            text-align: center;
+        }
+
+        /* Vibe Selector */
+        .vibe-container {
+            margin-bottom: 1.5rem;
+        }
+        
+        select {
+            background: transparent;
+            color: var(--gold);
+            border: 1px solid var(--gold);
+            padding: 5px 15px;
+            border-radius: 10px;
+            font-family: inherit;
+            font-size: 0.9rem;
+            outline: none;
+            cursor: pointer;
+        }
+
+        h1 {
+            color: var(--gold);
+            font-size: 1rem;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            margin-bottom: 1rem;
+            opacity: 0.8;
+        }
+
+        #card-display {
+            font-size: 5rem;
+            margin: 0.5rem 0;
+            text-shadow: 0 0 20px rgba(212, 175, 55, 0.4);
+            min-height: 110px;
+        }
+
+        .rule-box {
+            margin-top: 1rem;
+            min-height: 130px;
+        }
+
+        .location {
+            color: var(--gold);
+            font-weight: bold;
+            font-size: 1.2rem;
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+        }
+
+        .action {
+            font-style: italic;
+            font-size: 1.05rem;
+            line-height: 1.4;
+            color: #bbb;
+        }
+
+        /* Timer UI */
+        #timer-display {
+            font-size: 1.8rem;
+            color: var(--gold);
+            font-family: monospace;
+            margin: 10px 0;
+            display: none;
+        }
+
+        .timer-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            margin-bottom: 15px;
+        }
+
+        .btn-timer {
+            background: transparent;
+            border: 1px solid var(--gold);
+            color: var(--gold);
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            cursor: pointer;
+        }
+
+        .draw-btn {
+            background-color: var(--deep-red);
+            color: white;
+            border: 1px solid var(--gold);
+            padding: 14px 35px;
+            font-size: 0.9rem;
+            border-radius: 30px;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            transition: 0.2s;
+        }
+
+        .draw-btn:active { transform: scale(0.95); }
+    </style>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;1,700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<div class="container">
+    <div class="vibe-container">
+        <select id="vibe-select">
+            <option value="romantic">Vibe: Romantic</option>
+            <option value="playful">Vibe: Playful</option>
+            <option value="intense">Vibe: Intense</option>
+        </select>
+    </div>
+
+    <div id="card-display">🃏</div>
+    
+    <div class="rule-box">
+        <div id="location-text" class="location">Ready?</div>
+        <div id="action-text" class="action">Choose your vibe and draw.</div>
+    </div>
+
+    <div id="timer-container">
+        <div id="timer-display">01:00</div>
+        <div class="timer-buttons" id="timer-btns" style="display:none;">
+            <button class="btn-timer" onclick="startTimer(60)">Start 1m</button>
+            <button class="btn-timer" onclick="startTimer(120)">Start 2m</button>
+        </div>
+    </div>
+
+    <button class="draw-btn" onclick="drawCard()">Draw a Card</button>
+</div>
+
+<script>
+    const suits = [
+        { icon: '♥', color: '#b30000', zone: 'The Neck & Ears' },
+        { icon: '♦', color: '#b30000', zone: 'The Chest & Stomach' },
+        { icon: '♣', color: '#d4af37', zone: 'The Thighs & Back' },
+        { icon: '♠', color: '#d4af37', zone: "Partner's Choice" }
+    ];
+
+    const values = {
+        '2': { romantic: 'Trace gently with one finger.', playful: 'Trace with a loose thread or hair.', intense: 'Firm, slow drag of your fingernails.', time: 0 },
+        '3': { romantic: 'Breathe softly against the skin.', playful: 'Lightly tickle the area.', intense: 'Trace with a single ice cube.', time: 0 },
+        '4': { romantic: 'Soft strokes with your palms.', playful: 'Use a soft fabric or silk.', intense: 'Apply deep, stationary pressure.', time: 0 },
+        '5': { romantic: 'Lingering, soft butterfly kisses.', playful: 'Quick, nibbling little kisses.', intense: 'Hard, passionate kisses.', time: 0 },
+        '6': { romantic: 'Slow, warm licks.', playful: 'Blow air immediately after a lick.', intense: 'Use more tongue and pressure.', time: 0 },
+        '7': { romantic: 'Combine soft kisses and breath.', playful: 'A playful "vampire" bite (be gentle!).', intense: 'Alternate heat and cold (breath/ice).', time: 0 },
+        '8': { romantic: 'Soothing massage (1 min).', playful: 'Massage with "walking" fingers (1 min).', intense: 'Deep, kneading muscle work (1 min).', time: 60 },
+        '9': { romantic: 'Rhythmic, slow kneading (1 min).', playful: 'Gentle pinching and releasing (1 min).', intense: 'Strong, sweeping strokes (1 min).', time: 60 },
+        '10': { romantic: 'Shoulder/neck melting massage (1 min).', playful: 'Use your elbows or knuckles (1 min).', intense: 'Intense, focused pressure (1 min).', time: 60 },
+        'J': { romantic: 'Slowly remove one item of clothing.', playful: 'Toss one item of clothing across the room.', intense: 'Command your partner to remove one item.', time: 0 },
+        'Q': { romantic: 'Hover your lips 1 inch away (1 min).', playful: 'Whisper secrets without touching (1 min).', intense: 'The "look but don\'t touch" tease (1 min).', time: 60 },
+        'K': { romantic: 'Give a command for a long embrace (2 min).', playful: 'Give a silly or fun command (2 min).', intense: 'Give a dominant command (2 min).', time: 120 },
+        'A': { romantic: 'Deep eye contact and hand holding (2 min).', playful: 'Share a drink or a snack (2 min).', intense: 'Silent staring contest—first to blink loses (2 min).', time: 120 }
+    };
+
+    let countdown;
+
+    function drawCard() {
+        clearInterval(countdown);
+        document.getElementById('timer-display').style.display = 'none';
+        
+        const suit = suits[Math.floor(Math.random() * suits.length)];
+        const valKeys = Object.keys(values);
+        const valKey = valKeys[Math.floor(Math.random() * valKeys.length)];
+        const cardData = values[valKey];
+        const mood = document.getElementById('vibe-select').value;
+        
+        const display = document.getElementById('card-display');
+        display.innerHTML = valKey + suit.icon;
+        display.style.color = suit.color;
+        
+        document.getElementById('location-text').innerText = suit.zone;
+        document.getElementById('action-text').innerText = cardData[mood];
+
+        const timerBtns = document.getElementById('timer-btns');
+        timerBtns.style.display = (cardData.time > 0) ? 'flex' : 'none';
+    }
+
+    function startTimer(seconds) {
+        clearInterval(countdown);
+        const display = document.getElementById('timer-display');
+        display.style.display = 'block';
+        document.getElementById('timer-btns').style.display = 'none';
+
+        let timer = seconds;
+        updateTimerDisplay(timer);
+
+        countdown = setInterval(function () {
+            timer--;
+            updateTimerDisplay(timer);
+            if (timer <= 0) {
+                clearInterval(countdown);
+                display.innerText = "Complete";
+                if (navigator.vibrate) navigator.vibrate([100, 50, 100]);
+            }
+        }, 1000);
+    }
+
+    function updateTimerDisplay(t) {
+        const mins = Math.floor(t / 60);
+        const secs = t % 60;
+        document.getElementById('timer-display').innerText = `${mins}:${secs < 10 ? '0' : ''}${secs}`;
+    }
+</script>
+
+</body>
+</html>
